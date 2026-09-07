@@ -1,5 +1,7 @@
 # BioClimaAlertas: Plataforma Integrada de Vigilância Epidemiológica e Climática
 
+![Demonstração do Painel](docs/painel_BioClima1.png)
+
 O **BioClimaAlertas** é um sistema analítico voltado à tomada de decisão em saúde pública e defesa civil, integrando microdados epidemiológicos de transmissão de **Sarampo** a indicadores hidrometeorológicos globais e locais (**El Niño / NOAA** e **Open-Meteo**).
 
 A ferramenta processa e correlaciona a quebra de barreira imunológica municipal (cobertura da segunda dose da Tríplice Viral $D_2 < 95\%$) a volumes pluviométricos críticos, prescrevendo condutas operacionais imediatas para equipes de Atenção Básica (UBS/ESF) e Vigilância em Saúde.
