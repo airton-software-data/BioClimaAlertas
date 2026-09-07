@@ -1,0 +1,9 @@
+name: sqlite
+version: 0.0.1
+schema: v1
+mcpServers:
+  - name: sqlite
+    command: "C:\\Projetos\\BioClimaAlertas\\venv\\Scripts\\mcp-server-sqlite.exe"
+    args:
+      - "--db-path"
+      - "C:\\Projetos\\BioClimaAlertas\\db.sqlite3"

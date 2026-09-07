@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Alerta - Sarampo & El Niño | BioClima</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-canvas: #f8fafc;
+            --surface-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border-subtle: #e2e8f0;
+            --danger-main: #b91c1c;
+            --danger-bg: #fef2f2;
+            --danger-border: #fca5a5;
+            --warning-main: #c2410c; /* Contraste 4.8:1 no fundo branco */
+            --warning-bg: #fff7ed;
+            --primary-accent: #0284c7;
+            --rain-main: #1d4ed8;
+            --rain-bg: #eff6ff;
+            --rain-border: #bfdbfe;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 1.5rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border-subtle);
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .alert-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            background-color: var(--danger-bg);
+            border: 2px solid var(--danger-border);
+            border-left: 6px solid var(--danger-main);
+            color: var(--danger-main);
+            padding: 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1.25rem;
+        }
+
+        .alert-banner.alerta-chuva {
+            background-color: var(--rain-bg);
+            border: 2px solid var(--rain-border);
+            border-left: 6px solid var(--rain-main);
+            color: var(--rain-main);
+        }
+
+        .alert-banner h2 {
+            font-size: 1.25rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-banner p {
+            font-weight: 500;
+        }
+
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background-color: var(--surface-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-stat-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .card-stat-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .card-list {
+            list-style: none;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .card-list-item {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.925rem;
+        }
+
+        .badge-risco {
+            color: var(--warning-main);
+            font-weight: 600;
+        }
+
+        .grid-visuals {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .visual-container {
+            background-color: var(--surface-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .visual-container h3 {
+            font-size: 1.125rem;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+        }
+
+        #mapa {
+            height: 380px;
+            width: 100%;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        /* Legenda Acessível para o Leaflet */
+        .info-legenda {
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 10px 14px;
+            font-size: 0.825rem;
+            line-height: 1.5;
+            box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            color: #0f172a;
+            border: 1px solid var(--border-subtle);
+        }
+        .info-legenda h4 {
+            margin: 0 0 6px 0;
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .item-legenda {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        .item-legenda:last-child {
+            margin-bottom: 0;
+        }
+        .circulo-indicador {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+        }
+
+        /* Seção de Ações Operacionais */
+        .secao-acoes {
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+        .secao-acoes h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .grid-acoes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.25rem;
+        }
+        .card-acao {
+            background-color: var(--surface-card);
+            border-radius: 8px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border-subtle);
+            border-left-width: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .card-acao-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.5rem;
+        }
+        .card-acao-titulo {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+        .card-acao-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 0.75rem;
+        }
+        .card-acao-prazo {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #0f172a;
+            background-color: #f1f5f9;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            width: fit-content;
+        }
+
+        /* Estilos Acessíveis de Impressão / Exportação PDF */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                padding: 0 !important;
+                color: #000000 !important;
+            }
+            .container {
+                max-width: 100% !important;
+                margin: 0 !important;
+            }
+            /* Oculta botões interativos na folha impressa */
+            header a, .btn-imprimir, .leaflet-control-zoom {
+                display: none !important;
+            }
+            .card, .visual-container, .alert-banner, .card-acao {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                page-break-inside: avoid;
+            }
+            #mapa {
+                height: 320px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header role="banner">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>Painel Integrado de Alertas Epidemiológicos (BioClima)</h1>
+                    <p style="color: var(--text-muted);">Última checagem: {{ ultima_atualizacao }}</p>
+                </div>
+                <a href="?sync=1" 
+                   style="background: #0284c7; color: white; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.875rem;">
+                    🔄 Sincronizar Clima (NOAA)
+                </a>
+                
+            </div>
+            <!-- Botão de Impressão / Gerar Boletim PDF -->
+                <button type="button" 
+                    onclick="window.print();" 
+                    class="btn-imprimir"
+                    style="background: #0f172a; color: white; padding: 0.5rem 1rem; border-radius: 6px; border: none; font-weight: 600; font-size: 0.875rem; cursor: pointer; margin-right: 0.5rem;">
+                    📄 Gerar Boletim / PDF
+                </button>
+        </header>
+
+        <main role="main">
+            <!-- 1. Alerta Crítico El Niño Combinado -->
+            {% if el_nino_status and total_municipios_criticos > 0 %}
+            <section aria-label="Alerta de Emergência" role="alert" class="alert-banner">
+                <span aria-hidden="true" style="font-size: 2rem;">🚨</span>
+                <div>
+                    <h2>ALERTA DE RISCO MÁXIMO</h2>
+                    <p style="color: #7f1d1d;">Fenômeno El Niño ativo detectado em conjunto com municípios em baixa cobertura vacinal crítica.</p>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- 2. Alerta de Precipitação Elevada (Open-Meteo) -->
+            {% if clima.alerta_alagamento %}
+            <section aria-label="Alerta de Precipitação Elevada" role="alert" class="alert-banner alerta-chuva">
+                <span aria-hidden="true" style="font-size: 2rem;">🌧️</span>
+                <div>
+                    <h2 style="color: #1e3a8a;">ALERTA DE PRECIPITAÇÃO ELEVADA</h2>
+                    <p style="color: #1e40af;">Acumulado pluviométrico crítico detectado ({{ clima.chuva_acumulada_7d }} mm nos últimos 7 dias). Risco aumentado de alagamentos e agravos de transmissão hídrica.</p>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- 3. Grid com os 3 Cards de Indicadores -->
+            <div class="grid-cards">
+                <!-- Card 1: Casos Confirmados -->
+                <div class="card" role="region" aria-labelledby="total-casos-label">
+                    <div id="total-casos-label" class="card-stat-title">Casos Confirmados</div>
+                    <div class="card-stat-value">{{ total_confirmados }}</div>
+                    <div style="display: flex; gap: 1.25rem; margin-top: 0.6rem; font-size: 0.85rem;" aria-label="Detalhamento por origem dos casos">
+                        <span style="color: #b91c1c; font-weight: 700;">
+                            ● {{ total_autoctones }} Autóctones
+                        </span>
+                        <span style="color: #0284c7; font-weight: 700;">
+                            ● {{ total_importados }} Importados
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Municípios em Risco -->
+                <div class="card" role="region" aria-labelledby="municipios-risco-label">
+                    <div id="municipios-risco-label" class="card-stat-title">Municípios em Zona de Atenção (D2 &lt; 95%)</div>
+                    <ul class="card-list" aria-live="polite">
+                        {% for m in municipios_criticos %}
+                            <li class="card-list-item">
+                                <span class="badge-risco">{{ m.nome }}</span> 
+                                <span style="color: var(--text-muted); font-size: 0.85rem;">({{ m.latitude }}, {{ m.longitude }})</span>
+                            </li>
+                        {% empty %}
+                            <li class="card-list-item" style="color: var(--text-muted);">Nenhum município em risco crítico no momento.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Card 3: Clima Local da Grande SP -->
+                <div class="card" role="region" aria-labelledby="clima-sp-label">
+                    <div id="clima-sp-label" class="card-stat-title">Clima Local (Grande SP)</div>
+                    <div class="card-stat-value">{{ clima.temp_atual }}°C</div>
+                    <div style="margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted);">
+                        <span>Chuva (7 dias): <b>{{ clima.chuva_acumulada_7d }} mm</b></span><br>
+                        <span>Fonte: Open-Meteo API</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visualizações: Gráfico e Mapa -->
+            <div class="grid-visuals">
+                <section class="visual-container" aria-labelledby="titulo-grafico">
+                    <h3 id="titulo-grafico">Distribuição de Casos por Município</h3>
+                    <div style="position: relative; height: 380px;">
+                        <canvas id="meuGrafico" aria-label="Gráfico de barras de casos confirmados por município" role="img"></canvas>
+                    </div>
+                </section>
+
+                <section class="visual-container" aria-labelledby="titulo-mapa">
+                    <h3 id="titulo-mapa">Distribuição Espacial de Risco</h3>
+                    <div id="mapa" role="region" aria-label="Mapa interativo de localização de municípios monitorados"></div>
+                </section>
+            </div>
+
+            <!-- Seção de Ações Operacionais para Vigilância -->
+            <section class="secao-acoes" aria-labelledby="titulo-acoes">
+                <h3 id="titulo-acoes">📋 Condutas e Ações Operacionais Recomendadas</h3>
+                <div class="grid-acoes">
+                    {% for acao in acoes_operacionais %}
+                    <article class="card-acao" style="border-left-color: {{ acao.cor_borda }};">
+                        <div>
+                            <div class="card-acao-meta">
+                                <span style="color: {{ acao.cor_borda }};">{{ acao.categoria }}</span>
+                                <span style="color: var(--text-muted);">Prioridade: {{ acao.prioridade }}</span>
+                            </div>
+                            <h4 class="card-acao-titulo">{{ acao.titulo }}</h4>
+                            <p class="card-acao-desc">{{ acao.descricao }}</p>
+                        </div>
+                        <div class="card-acao-prazo">
+                            ⏱️ Prazo: {{ acao.prazo }}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="card" style="grid-column: 1 / -1; color: var(--text-muted);">
+                        Nenhuma ação emergencial demandada para os parâmetros vigentes. Situação em acompanhamento rotineiro.
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Scripts do Leaflet e Inicialização dos Elementos Gráficos -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // 1. Dados e Paleta Semiótica Condicional
+        const labelsGrafico = [{% for m in dados_grafico %}'{{ m.nome }}',{% endfor %}];
+        const valoresGrafico = [{% for m in dados_grafico %}{{ m.total_casos }},{% endfor %}];
+        
+        const coresFundoBarras = [];
+        const coresBordaBarras = [];
+
+        {% for m in dados_grafico %}
+            (function() {
+                const status = "{{ m.status_risco }}";
+                const casos = {{ m.total_casos }};
+
+                if (status === "Zona de Atenção" && casos > 0) {
+                    coresFundoBarras.push('rgba(185, 28, 28, 0.75)'); // Vermelho crítico
+                    coresBordaBarras.push('#b91c1c');
+                } else if (status === "Zona de Atenção") {
+                    coresFundoBarras.push('rgba(194, 65, 12, 0.75)');  // Laranja atenção
+                    coresBordaBarras.push('#c2410c');
+                } else {
+                    coresFundoBarras.push('rgba(2, 132, 199, 0.65)');  // Azul controlado
+                    coresBordaBarras.push('#0284c7');
+                }
+            })();
+        {% endfor %}
+
+        // 2. Gráfico com Barras Semânticas
+        const canvasGrafico = document.getElementById('meuGrafico');
+        if (canvasGrafico) {
+            new Chart(canvasGrafico.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: labelsGrafico,
+                    datasets: [{
+                        label: 'Casos Notificados',
+                        data: valoresGrafico,
+                        backgroundColor: coresFundoBarras,
+                        borderColor: coresBordaBarras,
+                        borderWidth: 1.5,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. Inicialização do Mapa Leaflet
+        const mapa = L.map('mapa').setView([-23.55, -46.63], 9);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(mapa);
+
+        {% for m in dados_grafico %}
+            (function() {
+                const status = "{{ m.status_risco }}";
+                const casos = {{ m.total_casos }};
+                
+                let cor = "#0284c7";
+                let raio = 8;
+
+                if (status === "Zona de Atenção" && casos > 0) {
+                    cor = "#b91c1c";
+                    raio = 12;
+                } else if (status === "Zona de Atenção") {
+                    cor = "#c2410c";
+                    raio = 9;
+                }
+
+                const circulo = L.circleMarker([{{ m.latitude }}, {{ m.longitude }}], {
+                    radius: raio,
+                    fillColor: cor,
+                    color: "#ffffff",
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.85
+                }).addTo(mapa);
+
+                circulo.bindPopup(`
+                    <div style="font-family: inherit; font-size: 0.9rem; line-height: 1.4;">
+                        <strong style="font-size: 1rem; color: #0f172a;">{{ m.nome }}</strong><br>
+                        <span style="color: ${cor}; font-weight: 600;">Status: ${status}</span><br>
+                        <span>Casos Notificados: <b>${casos}</b></span>
+                    </div>
+                `);
+            })();
+        {% endfor %}
+
+        // 4. Legenda Fixa no Leaflet
+        const legenda = L.control({ position: 'bottomleft' });
+
+        legenda.onAdd = function() {
+            const div = L.DomUtil.create('div', 'info-legenda');
+            div.innerHTML = `
+                <h4>Classificação de Risco</h4>
+                <div class="item-legenda">
+                    <span class="circulo-indicador" style="background-color: #b91c1c;"></span>
+                    <span>Zona de Atenção (Casos &gt; 0)</span>
+                </div>
+                <div class="item-legenda">
+                    <span class="circulo-indicador" style="background-color: #c2410c;"></span>
+                    <span>Atenção (D2 &lt; 95% sem casos)</span>
+                </div>
+                <div class="item-legenda">
+                    <span class="circulo-indicador" style="background-color: #0284c7;"></span>
+                    <span>Controlado / Monitorado</span>
+                </div>
+            `;
+            return div;
+        };
+
+        legenda.addTo(mapa);
+        setTimeout(() => mapa.invalidateSize(), 300);
+    </script>
+</body>
+</html>

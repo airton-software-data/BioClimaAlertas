@@ -1,0 +1,14 @@
+```text
+# Ambientes virtuais
+venv/
+env/
+.env
+
+# Caches do Python e Django
+__pycache__/
+*.py[cod]
+*.sqlite3-journal
+
+# Arquivos de IDE
+.vscode/
+.idea/
