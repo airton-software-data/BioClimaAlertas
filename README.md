@@ -40,5 +40,5 @@ A ferramenta processa e correlaciona a quebra de barreira imunológica municipal
 ### 1. Clonar o repositório
 
 ```bash
-git clone [https://github.com/SEU_USUARIO/BioClimaAlertas.git](https://github.com/SEU_USUARIO/BioClimaAlertas.git)
+git clone [https://github.com/airton-software-data/BioClimaAlertas.git](https://github.com/airton-software-data/BioClimaAlertas.git)
 cd BioClimaAlertas
