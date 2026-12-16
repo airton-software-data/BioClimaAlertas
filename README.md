@@ -1,46 +1,35 @@
-# BioClimaAlertas: Plataforma Integrada de Vigilância Epidemiológica e Climática
+# BioClima Alertas — Monitoramento Epidemiológico & Climático (SP)
 
-![Demonstração do Painel](docs/painel_BioClima1.png)
+Painel integrado de vigilância em saúde pública e anomalias climáticas para o Estado de São Paulo. A aplicação cruza dados epidemiológicos multi-agravo com indicadores meteorológicos e oceânicos (El Niño / Niño 3.4) para apoiar a tomada de decisão, gerar condutas operacionais e projetar a tendência de casos.
 
-O **BioClimaAlertas** é um sistema analítico voltado à tomada de decisão em saúde pública e defesa civil, integrando microdados epidemiológicos de transmissão de **Sarampo** a indicadores hidrometeorológicos globais e locais (**El Niño / NOAA** e **Open-Meteo**).
+## Principais Funcionalidades
 
-A ferramenta processa e correlaciona a quebra de barreira imunológica municipal (cobertura da segunda dose da Tríplice Viral $D_2 < 95\%$) a volumes pluviométricos críticos, prescrevendo condutas operacionais imediatas para equipes de Atenção Básica (UBS/ESF) e Vigilância em Saúde.
+- **Vigilância Multi-Agravo:** Monitoramento integrado de **Sarampo**, **COVID-19 / SRAG**, **Mpox**, **Dengue / Arboviroses** e **Leptospirose / DDA**, com filtros interativos por agravo.
+- **Sincronização Automatizada de APIs:**
+  - **Open-Meteo API:** Temperatura atual, chuva acumulada (7 dias), previsão de precipitação e umidade para a Grande SP.
+  - **NOAA / CPC:** Índice semanal da anomalia oceânica **Niño 3.4** (El Niño / La Niña / Neutro).
+  - **InfoDengue (Fiocruz/FGV):** Coleta automática de casos prováveis e nível de alerta de Dengue por código IBGE.
+  - **OpenDataSUS (SIVEP-Gripe via CKAN):** Descoberta dinâmica da URL mais recente e leitura em *streaming* de casos de COVID-19/SRAG em SP.
+- **Modelagem Preditiva:** Projeção da curva de casos para os próximos 7 dias utilizando **Regressão Polinomial** (`pandas` + `scikit-learn`).
+- **Visualização Geoespacial e Gráfica:** Mapa interativo com **Leaflet.js** (classificação de risco em 3 níveis) e gráfico de barras com **Chart.js** (alternância entre escala linear e logarítmica).
+- **Relatório em PDF:** Exportação direta do painel formatada para impressão (`@media print`).
+- **Importação de Bases Oficiais:** Comando Django (`importar_csv_oficial`) para carga de arquivos CSV do SINAN, SIVEP-Gripe e CVE-SP.
 
----
+## Tecnologias Utilizadas
 
-## 🎯 Principais Funcionalidades
-
-- **Ingestão Dinâmica NOAA/CPC:** Monitoramento em tempo real do índice oceânico de anomalia da Temperatura da Superfície do Mar (TSM) no setor Niño 3.4.
-- **Camada Hidrometeorológica com Cache:** Integração com a API Open-Meteo para rastreamento de acumulados pluviométricos (7 dias) e temperaturas extremas, protegida por cache nativo de 60 minutos.
-- **Pipeline de Microdados (Pandas):** Ingestão estruturada via comando de terminal (`atualizar_sarampo`), tratando nulos, agregando registros municipais e segregando notificações entre casos **autóctones** (transmissão local ativa) e **importados**.
-- **Georreferenciamento e Semiótica Visual:** Visualização integrada no Leaflet (círculos proporcionais coloridos com base na matriz de severidade) e Chart.js sincronizado.
-- **Motor de Ações Operacionais:** Matriz prescritiva que gera condutas de campo (bloqueio vacinal em 72h, vigilância pós-alagamento para leptospirose/DDA e rastreamento de contatos).
-- **Boletim de Situação Executivo:** Emissão e impressão acessível de relatório padronizado em formato A4/PDF para auditorias e reuniões de colegiado.
-
----
-
-## 🏗️ Arquitetura e Tecnologias
-
-- **Linguagem & Framework:** Python 3.12, Django 6.1
-- **Processamento de Dados:** Pandas
-- **Persistência Relacional:** SQLite
-- **Frontend & Visualização:** HTML5 semântico e acessível (WAI-ARIA), Tailwind/CSS Modular, Leaflet.js e Chart.js
-- **Fontes Externas:**
-  - *NOAA/CPC* (Climate Prediction Center - Dataset `wksst9120.for`)
-  - *Open-Meteo Climate Forecast API*
-  - *SES-SP / CVE / DataSUS* (Bases de referência de cobertura e agravos)
+- **Backend:** Python 3.12, Django, Gunicorn
+- **Banco de Dados:** PostgreSQL 16 (via Docker Compose) e SQLite (desenvolvimento local)
+- **Ciência de Dados:** Pandas, NumPy, Scikit-Learn
+- **Frontend:** HTML5, CSS3, JavaScript, Chart.js, Leaflet.js
+- **Infraestrutura:** Docker & Docker Hub (`airton2022/bioclima-alertas`)
 
 ---
 
-## 🚀 Instalação e Execução Local
+## Como Executar com Docker
 
-### Pré-requisitos
+### Opção 1: Execução Rápida (`docker run`)
 
-- Python 3.12+ instalado
-- Git configurado na máquina
-
-### 1. Clonar o repositório
+Ideal para testar a aplicação rapidamente usando a imagem publicada no Docker Hub (com SQLite):
 
 ```bash
-git clone [https://github.com/airton-software-data/BioClimaAlertas.git](https://github.com/airton-software-data/BioClimaAlertas.git)
-cd BioClimaAlertas
+docker run --rm -p 8000:8000 airton2022/bioclima-alertas:latest
